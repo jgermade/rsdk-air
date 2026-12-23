@@ -199,6 +199,47 @@ void test_detect()
     CHECK(detect_game(root, *find_game("s3air"), any_engine).available);
 }
 
+void test_drop_folder()
+{
+    const fs::path root = temp_dir("drop-folder");
+    const fs::path roms = root / "roms";
+    CHECK(drop_dir(root) == roms);
+    CHECK(find_dropped(root, "Sonic1.rsdk").empty());  // no folder at all
+
+    // Every game has its own name there.
+    for (const GameSpec &a : catalog()) {
+        CHECK(!a.drop_name.empty());
+        for (const GameSpec &b : catalog())
+            CHECK(&a == &b || a.drop_name != b.drop_name);
+    }
+
+    write_file(roms / "Sonic1.rsdk", {1});
+    write_file(roms / "sonic cd.RSDK", {1});
+    const GameStatus s1 = detect_game(root, *find_game("sonic1"), any_engine);
+    CHECK(s1.available && s1.data_file == roms / "Sonic1.rsdk");
+    CHECK(detect_game(root, *find_game("soniccd"), any_engine).data_file == roms / "sonic cd.RSDK");
+    CHECK(!detect_game(root, *find_game("sonic2"), any_engine).available);
+    CHECK(!detect_game(root, *find_game("sonic1md"), any_engine).available);  // .rsdk is not a ROM
+
+    // Not there: the game's own folder, as always.
+    write_file(root / "games" / "sonic2" / "Data.rsdk", {1});
+    const GameStatus s2 = detect_game(root, *find_game("sonic2"), any_engine);
+    CHECK(s2.available && s2.data_file == root / "games" / "sonic2" / "Data.rsdk");
+
+    // A file that is not valid names itself, and does not hide a good one in the game's folder.
+    write_file(roms / "Sonic 3K.bin", {1, 2, 3});
+    const GameStatus bad = detect_game(root, *find_game("s3air"), any_engine);
+    CHECK(!bad.available && bad.reason.starts_with("Sonic 3K.bin: "));
+    const fs::path good = root / "games" / "s3air" / "Sonic_Knuckles_wSonic3.bin";
+    write_file(good, fake_rom(kS3kRomSize, "GM MK-1563 -00"));
+    const GameStatus fallback = detect_game(root, *find_game("s3air"), any_engine);
+    CHECK(fallback.available && fallback.reason.empty() && fallback.data_file == good);
+
+    CHECK(find_definitive(root).empty());
+    write_file(roms / "Sonic definitive.md", {1});
+    CHECK(find_definitive(root) == roms / "Sonic definitive.md");
+}
+
 void test_md_rom()
 {
     const fs::path root = temp_dir("md-rom");
@@ -570,6 +611,7 @@ void test_rsdkv4_module()
     run.module = kRsdkv4Module;
     run.game_id = "sonic2";
     run.data_dir = root / "games" / "sonic2";
+    run.data_file = run.data_dir / "Data.rsdk";
     run.save_dir = root / "saves" / "sonic2";
     fs::create_directories(run.data_dir);
 
@@ -611,6 +653,7 @@ void test_nativemd_modules()
         run.module = m.file;
         run.game_id = m.id;
         run.data_dir = root / "games" / m.id;
+        run.data_file = run.data_dir / "rom.bin";
         run.save_dir = root / "saves" / m.id;
         run.extra_args = {"--region", "mars"};
         CHECK(run_engine(run, error) == RSDKAIR_EXIT_BAD_ARGS);
@@ -635,6 +678,7 @@ int main(int argc, char **argv)
         {"cli", test_cli},
         {"rom", test_rom},
         {"detect", test_detect},
+        {"drop_folder", test_drop_folder},
         {"md_rom", test_md_rom},
         {"detect_engines", test_detect_engines},
         {"sha256", test_sha256},

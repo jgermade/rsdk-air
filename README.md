@@ -9,7 +9,7 @@ Our own code is under the [MIT License](LICENSE). The bundled engines keep their
 licenses (non-commercial RSDK decompilation licenses, GPL-3.0 for Sonic 3 A.I.R.); see
 [`ROADMAP/2026-11-20/upstreams-and-licensing.md`](ROADMAP/2026-11-20/upstreams-and-licensing.md).
 
-Current plan: [`ROADMAP/2026-11-20/`](ROADMAP/2026-11-20/overview.md).
+Current plan: [`ROADMAP/2026-12-23/`](ROADMAP/2026-12-23/overview.md).
 
 ## Build
 
@@ -28,10 +28,24 @@ ctest --test-dir build
 
 Sonic 1 and Sonic 2 come in two versions, chosen above Play on their covers (Tab, or Y on a
 pad): **RSDK** (the 2013 remakes, `Data.rsdk`) and **nativeMD** (the Mega Drive originals).
-The Mega Drive versions need your own ROMs, revision 01, as `games/sonic1md/sonic1.bin` and
-`games/sonic2md/sonic2.bin` in the data folder (`--list` shows it). Their options, besides
-the ones in the menu: `--game sonic1md -- --region eu --mod fixbugs=off` (see
-`engines/nativemd/nativemd_module.cpp`).
+The nativeMD ones take options besides those in the menu:
+`--game sonic1md -- --region eu --mod fixbugs=off` (see `engines/nativemd/nativemd_module.cpp`).
+
+### Your game files
+
+On desktop, put them all in one folder, `roms/` inside the data folder (on Linux
+`~/.local/share/rsdk-air/roms/`; the launcher creates it, `--list` shows it):
+
+| File | What it is |
+| --- | --- |
+| `Sonic1.rsdk`, `Sonic2.rsdk`, `SonicCD.rsdk`, `SonicMania.rsdk` | Each game's `Data.rsdk` |
+| `Sonic1.md`, `Sonic2.md` | The Mega Drive ROMs, revision 01, for the nativeMD versions |
+| `Sonic3K.md` | Sonic 3 & Knuckles (4 MB), for Sonic 3 A.I.R. |
+| `Sonic definitive.md` | Optional: Sonic 1 Definitive (SHC 2021), whose Sonic the nativeMD versions can use |
+
+Case, spaces, `-` and `_` do not matter, and a ROM may also be `.bin` or `.gen`. A file that is
+not there (or not valid) is looked for in its own folder, `games/<id>/`, under its original
+name (`games/sonic1/Data.rsdk`, `games/sonic1md/sonic1.bin`...).
 
 Android (JDK 17, Android SDK with NDK 27.2.12479018 and CMake 3.22.1):
 

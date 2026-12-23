@@ -23,6 +23,7 @@ struct GameSpec {
     Validator validator;
     int year;                 // original release, shown under the cover in the picker
     std::string_view cover;   // art/covers/<cover>.jpg
+    std::string_view drop_name;        // the name of its first required file in <root>/roms/
     std::string_view version = {};     // name in the picker's version choice; empty: no choice
     std::string_view version_of = {};  // id of the game whose cover offers this one; empty: its own cover
 };

@@ -46,6 +46,7 @@ int run_engine(const EngineRun &run, std::string &error)
     }
 
     const std::string data_dir = path_to_utf8(run.data_dir);
+    const std::string data_file = path_to_utf8(run.data_file);
     const std::string save_dir = path_to_utf8(run.save_dir);
     std::vector<std::string> storage = run.extra_args;
     std::vector<char *> argv;
@@ -57,6 +58,7 @@ int run_engine(const EngineRun &run, std::string &error)
     args.abi_version = RSDKAIR_ABI_VERSION;
     args.game_id = run.game_id.c_str();
     args.data_dir = data_dir.c_str();
+    args.data_file = data_file.c_str();
     args.save_dir = save_dir.c_str();
     args.argc = static_cast<int>(storage.size());
     args.argv = argv.data();

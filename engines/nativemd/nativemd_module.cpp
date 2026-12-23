@@ -671,7 +671,7 @@ RSDKAIR_EXPORT const RsdkAirGameInfo *const *rsdkair_engine_games(void) { return
 
 RSDKAIR_EXPORT int rsdkair_engine_main(const RsdkAirEngineArgs *args)
 {
-    if (!args || args->abi_version != RSDKAIR_ABI_VERSION || !args->game_id || !args->data_dir || !args->save_dir ||
+    if (!args || args->abi_version != RSDKAIR_ABI_VERSION || !args->game_id || !args->data_file || !args->save_dir ||
         std::strcmp(args->game_id, g_game.id) != 0)
         return RSDKAIR_EXIT_BAD_ARGS;
 
@@ -735,7 +735,7 @@ RSDKAIR_EXPORT int rsdkair_engine_main(const RsdkAirEngineArgs *args)
     g_fullscreen = true;
 #endif
 
-    const fs::path rom_path = rsdkair::path_from_utf8(args->data_dir) / g_game.rom;
+    const fs::path rom_path = rsdkair::path_from_utf8(args->data_file);
     const std::string rom = read_text(rom_path);
     if (rom.empty()) {
         std::fprintf(stderr, "%s: cannot read %s\n", g_game.id, rsdkair::path_to_utf8(rom_path).c_str());

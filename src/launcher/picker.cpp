@@ -907,7 +907,8 @@ struct Picker::Impl {
             return game.reason + "\nPress Import to choose another file.";
         }
         if (missing)
-            return "Copy your own " + file + " to:\n" + path_to_utf8(game.data_dir);
+            return "Copy your own " + file + ", named " + std::string(game.spec->drop_name) + ", to:\n" +
+                   path_to_utf8(game.drop_dir);
         return game.reason;
     }
 

@@ -12,16 +12,16 @@ constexpr std::array<std::string_view, 1> kMdSonic1Rom = {"sonic1.bin"};
 constexpr std::array<std::string_view, 1> kMdSonic2Rom = {"sonic2.bin"};
 
 constexpr std::array<GameSpec, 7> kGames = {{
-    {"sonic1", "Sonic the Hedgehog", "rsdkv4", kDataRsdk, Validator::None, 1991, "sonic1", "RSDK"},
-    {"sonic2", "Sonic the Hedgehog 2", "rsdkv4", kDataRsdk, Validator::None, 1992, "sonic2", "RSDK"},
-    {"soniccd", "Sonic CD", "rsdkv3", kDataRsdk, Validator::None, 1993, "soniccd"},
-    {"s3air", "Sonic 3 A.I.R.", "sonic3air", kS3kRom, Validator::S3kLockOn, 1994, "s3air"},
-    {"mania", "Sonic Mania", "rsdkv5", kDataRsdk, Validator::None, 2017, "mania"},
+    {"sonic1", "Sonic the Hedgehog", "rsdkv4", kDataRsdk, Validator::None, 1991, "sonic1", "Sonic1.rsdk", "RSDK"},
+    {"sonic2", "Sonic the Hedgehog 2", "rsdkv4", kDataRsdk, Validator::None, 1992, "sonic2", "Sonic2.rsdk", "RSDK"},
+    {"soniccd", "Sonic CD", "rsdkv3", kDataRsdk, Validator::None, 1993, "soniccd", "SonicCD.rsdk"},
+    {"s3air", "Sonic 3 A.I.R.", "sonic3air", kS3kRom, Validator::S3kLockOn, 1994, "s3air", "Sonic3K.md"},
+    {"mania", "Sonic Mania", "rsdkv5", kDataRsdk, Validator::None, 2017, "mania", "SonicMania.rsdk"},
     // The same games' original Mega Drive versions, chosen on the covers of the ones above.
-    {"sonic1md", "Sonic 1 (Mega Drive)", "nativemd_sonic1", kMdSonic1Rom, Validator::MdSonic1, 1991, "sonic1", "nativeMD",
-     "sonic1"},
-    {"sonic2md", "Sonic 2 (Mega Drive)", "nativemd_sonic2", kMdSonic2Rom, Validator::MdSonic2, 1992, "sonic2", "nativeMD",
-     "sonic2"},
+    {"sonic1md", "Sonic 1 (Mega Drive)", "nativemd_sonic1", kMdSonic1Rom, Validator::MdSonic1, 1991, "sonic1", "Sonic1.md",
+     "nativeMD", "sonic1"},
+    {"sonic2md", "Sonic 2 (Mega Drive)", "nativemd_sonic2", kMdSonic2Rom, Validator::MdSonic2, 1992, "sonic2", "Sonic2.md",
+     "nativeMD", "sonic2"},
 }};
 
 } // namespace

@@ -24,6 +24,7 @@ struct EngineRun {
     std::filesystem::path module;    // full path to the engine module
     std::string game_id;
     std::filesystem::path data_dir;
+    std::filesystem::path data_file;  // the Data.rsdk or ROM to play
     std::filesystem::path save_dir;  // created if missing
     std::vector<std::string> extra_args;
     const RsdkAirHost *host = nullptr;  // the in-game menu (src/launcher/overlay.cpp), or none

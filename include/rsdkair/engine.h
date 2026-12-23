@@ -18,7 +18,7 @@ extern "C" {
  * 2: RsdkAirEngineArgs::host, for the in-game menu (RsdkAirHost, RsdkAirEngineControl).
  * 3: RsdkAirSetting::restart.
  * 4: RsdkAirEngineControl::character_count / character_get (RsdkAirCharacter). */
-#define RSDKAIR_ABI_VERSION 4
+#define RSDKAIR_ABI_VERSION 5
 
 #if defined(_WIN32)
 #define RSDKAIR_EXPORT __declspec(dllexport)
@@ -141,6 +141,7 @@ typedef struct RsdkAirEngineArgs {
     int abi_version;      /* RSDKAIR_ABI_VERSION of the launcher */
     const char *game_id;  /* one of the ids from rsdkair_engine_games() */
     const char *data_dir; /* read-only game data, e.g. <root>/games/sonic1 */
+    const char *data_file; /* the game's Data.rsdk or ROM; it may be elsewhere, with another name */
     const char *save_dir; /* writable and already created, e.g. <root>/saves/sonic1 */
     int argc;             /* extra arguments given after "--" on the command line */
     char **argv;
