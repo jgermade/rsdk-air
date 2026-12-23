@@ -24,11 +24,8 @@ namespace {
 std::string drop_key(const std::string &name)
 {
     std::string key;
-    for (const char c : name) {
-        if (c == ' ' || c == '-' || c == '_')
-            continue;
+    for (const char c : name)
         key += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-    }
     for (const std::string_view rom : {".bin", ".gen"}) {
         if (key.ends_with(rom))
             key.replace(key.size() - rom.size(), rom.size(), ".md");
@@ -64,14 +61,7 @@ fs::path find_dropped(const fs::path &root, std::string_view name)
     return found.empty() ? fs::path() : *std::min_element(found.begin(), found.end());
 }
 
-fs::path find_definitive(const fs::path &root)
-{
-    for (const std::string_view name : {"SonicDefinitive.md", "Sonic1Definitive.md"}) {
-        if (const fs::path path = find_dropped(root, name); !path.empty())
-            return path;
-    }
-    return {};
-}
+fs::path find_definitive(const fs::path &root) { return find_dropped(root, "SonicDefinitive.md"); }
 
 fs::path game_save_dir(const fs::path &root, const GameSpec &game)
 {

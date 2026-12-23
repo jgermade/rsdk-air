@@ -41,9 +41,9 @@ On desktop, put them all in one folder, `roms/` inside the data folder (on Linux
 | `Sonic1.rsdk`, `Sonic2.rsdk`, `SonicCD.rsdk`, `SonicMania.rsdk` | Each game's `Data.rsdk` |
 | `Sonic1.md`, `Sonic2.md` | The Mega Drive ROMs, revision 01, for the nativeMD versions |
 | `Sonic3K.md` | Sonic 3 & Knuckles (4 MB), for Sonic 3 A.I.R. |
-| `Sonic definitive.md` | Optional: Sonic 1 Definitive (SHC 2021), whose Sonic the nativeMD versions can use |
+| `SonicDefinitive.md` | Optional: Sonic 1 Definitive (SHC 2021), whose Sonic the nativeMD versions can use |
 
-Case, spaces, `-` and `_` do not matter, and a ROM may also be `.bin` or `.gen`. A file that is
+The names have no spaces; upper or lower case does not matter, and a ROM may also be `.bin` or `.gen`. A file that is
 not there (or not valid) is looked for in its own folder, `games/<id>/`, under its original
 name (`games/sonic1/Data.rsdk`, `games/sonic1md/sonic1.bin`...).
 

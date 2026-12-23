@@ -31,11 +31,11 @@ struct GameStatus {
 std::filesystem::path game_data_dir(const std::filesystem::path &root, const GameSpec &game);
 std::filesystem::path drop_dir(const std::filesystem::path &root);
 
-// The file in <root>/roms/ that goes by `name`, or an empty path. Case, spaces, "-" and "_"
-// do not matter ("sonic cd.RSDK" is SonicCD.rsdk), and a ROM may be .md, .bin or .gen.
+// The file in <root>/roms/ that goes by `name`, or an empty path. Case does
+// not matter ("soniccd.RSDK" is SonicCD.rsdk), and a ROM may be .md, .bin or .gen.
 std::filesystem::path find_dropped(const std::filesystem::path &root, std::string_view name);
 
-// Sonic 1 Definitive's image in <root>/roms/ ("Sonic definitive.md"), whose sprites the
+// Sonic 1 Definitive's image in <root>/roms/ ("SonicDefinitive.md"), whose sprites the
 // nativeMD versions can use, or an empty path.
 std::filesystem::path find_definitive(const std::filesystem::path &root);
 

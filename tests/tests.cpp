@@ -214,10 +214,10 @@ void test_drop_folder()
     }
 
     write_file(roms / "Sonic1.rsdk", {1});
-    write_file(roms / "sonic cd.RSDK", {1});
+    write_file(roms / "soniccd.RSDK", {1});
     const GameStatus s1 = detect_game(root, *find_game("sonic1"), any_engine);
     CHECK(s1.available && s1.data_file == roms / "Sonic1.rsdk");
-    CHECK(detect_game(root, *find_game("soniccd"), any_engine).data_file == roms / "sonic cd.RSDK");
+    CHECK(detect_game(root, *find_game("soniccd"), any_engine).data_file == roms / "soniccd.RSDK");
     CHECK(!detect_game(root, *find_game("sonic2"), any_engine).available);
     CHECK(!detect_game(root, *find_game("sonic1md"), any_engine).available);  // .rsdk is not a ROM
 
@@ -227,17 +227,19 @@ void test_drop_folder()
     CHECK(s2.available && s2.data_file == root / "games" / "sonic2" / "Data.rsdk");
 
     // A file that is not valid names itself, and does not hide a good one in the game's folder.
-    write_file(roms / "Sonic 3K.bin", {1, 2, 3});
+    write_file(roms / "Sonic3K.bin", {1, 2, 3});
     const GameStatus bad = detect_game(root, *find_game("s3air"), any_engine);
-    CHECK(!bad.available && bad.reason.starts_with("Sonic 3K.bin: "));
+    CHECK(!bad.available && bad.reason.starts_with("Sonic3K.bin: "));
     const fs::path good = root / "games" / "s3air" / "Sonic_Knuckles_wSonic3.bin";
     write_file(good, fake_rom(kS3kRomSize, "GM MK-1563 -00"));
     const GameStatus fallback = detect_game(root, *find_game("s3air"), any_engine);
     CHECK(fallback.available && fallback.reason.empty() && fallback.data_file == good);
 
     CHECK(find_definitive(root).empty());
-    write_file(roms / "Sonic definitive.md", {1});
-    CHECK(find_definitive(root) == roms / "Sonic definitive.md");
+    write_file(roms / "Sonic definitive.md", {1});  // the names have no spaces
+    CHECK(find_definitive(root).empty());
+    write_file(roms / "SonicDefinitive.md", {1});
+    CHECK(find_definitive(root) == roms / "SonicDefinitive.md");
 }
 
 void test_md_rom()
