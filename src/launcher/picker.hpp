@@ -8,7 +8,10 @@
 // click on the focused cover (or on Play) plays it. Android: a tap only focuses a cover;
 // the game starts from the Play button (or A / Enter).
 //
-// Art comes from <resources>/art/covers/<id>.jpg and fonts from <resources>/fonts/; any
+// Sonic 1 and 2 have one cover each and two versions, RSDK and nativeMD (Mega Drive): the
+// details panel offers the choice above Play. Tab / Y switches it, or a click or tap on it.
+//
+// Art comes from <resources>/art/covers/<cover>.jpg and fonts from <resources>/fonts/; any
 // missing file falls back to neutral art and Dear ImGui's built-in font.
 #pragma once
 
@@ -35,7 +38,7 @@ public:
     static constexpr int kInstallBase = -100;   // kInstallBase - i: install game i first
     static constexpr int kImportBase = -1000;   // kImportBase - i: import game i's data (Android)
 
-    // Shows `games` until the player picks an available one (returns its index), asks to
+    // Shows `games` (detect_games(): one per catalog() entry, in its order) until the player picks an available one (returns its index), asks to
     // install one (returns kInstallBase - index; Sonic 3 A.I.R. on desktop), asks to import one's
     // data (returns kImportBase - index; Android) or quits
     // (returns kQuit). The focus is kept between calls.

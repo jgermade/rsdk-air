@@ -64,6 +64,15 @@ GameStatus detect_game(const fs::path &root, const GameSpec &game, const EngineP
         }
     }
 
+    if (game.validator == Validator::MdSonic1 || game.validator == Validator::MdSonic2) {
+        const MdRom &wanted = game.validator == Validator::MdSonic1 ? kMdSonic1 : kMdSonic2;
+        const Check rom = check_md_rom_file(status.data_dir / path_from_utf8(std::string(game.required.front())), wanted);
+        if (!rom.ok) {
+            status.reason = rom.reason;
+            return status;
+        }
+    }
+
     status.available = true;
     return status;
 }

@@ -12,7 +12,15 @@ if(TARGET rsdkv4)
     add_test(NAME rsdkv4_module COMMAND rsdkair_tests rsdkv4_module)
 endif()
 
-foreach(name catalog cli rom detect detect_engines sha256 s3air windows_quoting module_hidden_symbols run_engine run_engine_errors child_process
+if(TARGET nativemd_sonic1)
+    target_compile_definitions(rsdkair_tests PRIVATE
+        "RSDKAIR_NATIVEMD_SONIC1_MODULE=\"$<TARGET_FILE:nativemd_sonic1>\""
+        "RSDKAIR_NATIVEMD_SONIC2_MODULE=\"$<TARGET_FILE:nativemd_sonic2>\"")
+    add_dependencies(rsdkair_tests nativemd_sonic1 nativemd_sonic2)
+    add_test(NAME nativemd_modules COMMAND rsdkair_tests nativemd_modules)
+endif()
+
+foreach(name catalog cli rom md_rom detect detect_engines sha256 s3air windows_quoting module_hidden_symbols run_engine run_engine_errors child_process
         ini saves_rsdkv4)
     add_test(NAME ${name} COMMAND rsdkair_tests ${name})
 endforeach()

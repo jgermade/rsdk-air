@@ -91,11 +91,12 @@ void write_save_ram(const fs::path &file, const std::vector<std::int32_t> &ints)
 
 void test_catalog()
 {
-    CHECK(catalog().size() == 5);
+    CHECK(catalog().size() == 7);
     for (const GameSpec &game : catalog()) {
         CHECK(find_game(game.id) == &game);
         CHECK(!game.required.empty());
         CHECK(!game.module.empty());
+        CHECK(!game.cover.empty());
     }
     CHECK(find_game("sonic1")->module == "rsdkv4");
     CHECK(find_game("sonic2")->module == "rsdkv4");
@@ -103,7 +104,20 @@ void test_catalog()
     CHECK(find_game("mania")->module == "rsdkv5");
     CHECK(find_game("s3air")->module == "sonic3air");
     CHECK(find_game("s3air")->validator == Validator::S3kLockOn);
+    CHECK(find_game("sonic1md")->module == "nativemd_sonic1" && find_game("sonic1md")->cover == "sonic1");
+    CHECK(find_game("sonic2md")->module == "nativemd_sonic2" && find_game("sonic2md")->cover == "sonic2");
     CHECK(find_game("nope") == nullptr);
+
+    // Sonic 1 and 2 offer RSDK and nativeMD on one cover; the others have one version.
+    const std::vector<std::vector<int>> covers = catalog_versions();
+    CHECK((covers == std::vector<std::vector<int>>{{0, 5}, {1, 6}, {2}, {3}, {4}}));
+    for (const std::vector<int> &versions : covers) {
+        for (int v : versions) {
+            const GameSpec &game = catalog()[static_cast<std::size_t>(v)];
+            CHECK(game.version.empty() == (versions.size() == 1));
+            CHECK(game.cover == catalog()[static_cast<std::size_t>(versions.front())].cover);
+        }
+    }
 }
 
 void test_cli()
@@ -183,6 +197,32 @@ void test_detect()
 
     write_file(root / "games" / "s3air" / "Sonic_Knuckles_wSonic3.bin", fake_rom(kS3kRomSize, "GM MK-1563 -00"));
     CHECK(detect_game(root, *find_game("s3air"), any_engine).available);
+}
+
+void test_md_rom()
+{
+    const fs::path root = temp_dir("md-rom");
+    const fs::path file = root / "rom.bin";
+    CHECK(check_md_rom_file(file, kMdSonic1).reason.find("no ROM") != std::string::npos);
+
+    // The right size, but not the ROM.
+    write_file(file, std::vector<std::uint8_t>(512 * 1024, 0));
+    CHECK(!check_md_rom_file(file, kMdSonic1).ok);
+    CHECK(check_md_rom_file(file, kMdSonic1).reason.find("not the right ROM") != std::string::npos);
+    CHECK(check_md_rom_file(file, kMdSonic2).reason.find("524288 bytes") != std::string::npos);
+
+    // An image with the wanted hash passes (a made-up one: no real ROM in the tests).
+    const std::vector<std::uint8_t> data = {'a', 'b', 'c'};
+    const MdRom abc = {"Abc", 3, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"};
+    write_file(file, data);
+    CHECK(check_md_rom_file(file, abc).ok && check_md_rom_file(file, abc).reason.empty());
+
+    // Through the catalog: each game asks for its own ROM.
+    const EngineProbe any = [](std::string_view) { return std::string(); };
+    write_file(root / "games" / "sonic2md" / "sonic2.bin", data);
+    const GameStatus s2 = detect_game(root, *find_game("sonic2md"), any);
+    CHECK(!s2.available && s2.reason.find("Sonic the Hedgehog 2") != std::string::npos);
+    CHECK(detect_game(root, *find_game("sonic1md"), any).reason.find("missing") != std::string::npos);
 }
 
 void test_detect_engines()
@@ -544,6 +584,42 @@ void test_rsdkv4_module()
 }
 #endif
 
+#ifdef RSDKAIR_NATIVEMD_SONIC1_MODULE
+void test_nativemd_modules()
+{
+    const struct {
+        const char *file, *id;
+    } modules[] = {{RSDKAIR_NATIVEMD_SONIC1_MODULE, "sonic1md"}, {RSDKAIR_NATIVEMD_SONIC2_MODULE, "sonic2md"}};
+    for (const auto &m : modules) {
+        std::string error;
+        auto module = Module::open(m.file, error);
+        CHECK(module != nullptr);
+        if (!module) {
+            std::fprintf(stderr, "%s\n", error.c_str());
+            continue;
+        }
+        auto games = module->function<RsdkAirEngineGamesFn>("rsdkair_engine_games");
+        CHECK(games && games()[0] && !games()[1]);
+        CHECK(std::string(games()[0]->id) == m.id);
+        CHECK(find_game(m.id)->title == games()[0]->title);
+        CHECK(find_game(m.id)->required.front() == games()[0]->required[0]);
+        CHECK(module->symbol("nmd_init") == nullptr);  // only the ABI is exported
+
+        // Bad arguments, and no ROM: both before opening any window.
+        const fs::path root = temp_dir(std::string("nativemd-") + m.id);
+        EngineRun run;
+        run.module = m.file;
+        run.game_id = m.id;
+        run.data_dir = root / "games" / m.id;
+        run.save_dir = root / "saves" / m.id;
+        run.extra_args = {"--region", "mars"};
+        CHECK(run_engine(run, error) == RSDKAIR_EXIT_BAD_ARGS);
+        run.extra_args = {"--region", "eu"};
+        CHECK(run_engine(run, error) == RSDKAIR_EXIT_ENGINE_FAILED);
+    }
+}
+#endif
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -559,6 +635,7 @@ int main(int argc, char **argv)
         {"cli", test_cli},
         {"rom", test_rom},
         {"detect", test_detect},
+        {"md_rom", test_md_rom},
         {"detect_engines", test_detect_engines},
         {"sha256", test_sha256},
         {"s3air", test_s3air},
@@ -572,6 +649,9 @@ int main(int argc, char **argv)
         {"saves_rsdkv4_labels", test_saves_rsdkv4_labels},
 #ifdef RSDKAIR_RSDKV4_MODULE
         {"rsdkv4_module", test_rsdkv4_module},
+#endif
+#ifdef RSDKAIR_NATIVEMD_SONIC1_MODULE
+        {"nativemd_modules", test_nativemd_modules},
 #endif
     };
 
