@@ -6,6 +6,14 @@ option(RSDKAIR_ENGINE_RSDKV3 "Build the RSDKv3 module (Sonic CD)" ON)
 option(RSDKAIR_ENGINE_RSDKV4 "Build the RSDKv4 module (Sonic 1, Sonic 2)" ON)
 option(RSDKAIR_ENGINE_RSDKV5 "Build the RSDKv5U module with Sonic Mania's logic" ON)
 
+# nativemd's coroutines need ucontext or its own switch for GCC and Clang: no Windows yet.
+if(WIN32)
+    set(rsdkair_nativemd_default OFF)
+else()
+    set(rsdkair_nativemd_default ON)
+endif()
+option(RSDKAIR_ENGINE_NATIVEMD "Build the nativemd modules (Mega Drive Sonic 1, Sonic 2)" ${rsdkair_nativemd_default})
+
 add_subdirectory(deps)
 
 if(RSDKAIR_ENGINE_RSDKV3)
@@ -16,6 +24,9 @@ if(RSDKAIR_ENGINE_RSDKV4)
 endif()
 if(RSDKAIR_ENGINE_RSDKV5)
     add_subdirectory(rsdkv5)
+endif()
+if(RSDKAIR_ENGINE_NATIVEMD)
+    add_subdirectory(nativemd)
 endif()
 
 if(RSDKAIR_BUILD_TESTS)

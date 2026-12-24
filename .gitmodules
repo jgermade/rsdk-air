@@ -46,3 +46,11 @@
 	path = third_party/theora
 	url = https://github.com/xiph/theora.git
 	shallow = true
+[submodule "third_party/nativemd"]
+	path = third_party/nativemd
+	url = https://github.com/jgermade/nativemd.git
+	shallow = true
+[submodule "third_party/nativemd-hedge"]
+	path = third_party/nativemd-hedge
+	url = https://github.com/jgermade/nativemd-hedge.git
+	shallow = true

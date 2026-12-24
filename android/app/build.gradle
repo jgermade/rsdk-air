@@ -30,7 +30,8 @@ android {
                           '-DRSDKAIR_BUILD_TESTS=OFF',
                           "-DRSDKAIR_VERSION=${rsdkairVersion}",
                           "-DRSDKAIR_ENABLE_PLUS=${rsdkairEnablePlus ? 'ON' : 'OFF'}"
-                targets 'rsdk-air', 'SDL2', 'rsdkv3', 'rsdkv4', 'rsdkv5'
+                targets 'rsdk-air', 'SDL2', 'rsdkv3', 'rsdkv4', 'rsdkv5',
+                        'nativemd_sonic1', 'nativemd_sonic2'
             }
         }
         ndk {
@@ -85,6 +86,9 @@ def apkLicenses = [
     'third_party/RSDKv4-Decompilation/LICENSE.md'                        : 'RSDKv4-Decompilation.md',
     'third_party/RSDKv5-Decompilation/LICENSE.md'                        : 'RSDKv5-Decompilation.md',
     'third_party/Sonic-Mania-Decompilation/LICENSE.md'                   : 'Sonic-Mania-Decompilation.md',
+    'third_party/nativemd/LICENSE'                                       : 'nativemd.txt',
+    'third_party/nativemd/third_party/ymfm/LICENSE'                      : 'ymfm.txt',
+    'third_party/nativemd-hedge/LICENSE.md'                              : 'nativemd-hedge.md',
     'third_party/ogg/COPYING'                                            : 'libogg.txt',
     'third_party/vorbis/COPYING'                                         : 'libvorbis.txt',
     'third_party/theora/COPYING'                                         : 'libtheora.txt',

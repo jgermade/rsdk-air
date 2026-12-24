@@ -229,7 +229,10 @@ bool s3air_prepare_launch(const fs::path &root, std::string &error)
     }
     const GameSpec &game = s3air_game();
     const fs::path data_dir = game_data_dir(root, game);
-    const fs::path rom = fs::absolute(data_dir / path_from_utf8(std::string(game.required.front())));
+    // The ROM found (in roms/ or in the game's folder); its own folder if there is none.
+    const fs::path found = detect_game(root, game, [](std::string_view) { return std::string(); }).data_file;
+    const fs::path rom =
+        fs::absolute(found.empty() ? data_dir / path_from_utf8(std::string(game.required.front())) : found);
     const fs::path install = s3air_install_dir(root);
     std::error_code ec;
 

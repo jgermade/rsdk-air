@@ -180,6 +180,8 @@ std::string engine_credit(std::string_view module)
         return "RSDK v5 by Evening Star. Decompilations by Rubberduckycooly, chuliRMG and st\xC3\x97tic.";
     if (module == "sonic3air")
         return "Sonic 3 A.I.R. by Eukaryot (GPL-3.0).";
+    if (module.starts_with("nativemd"))
+        return "The Mega Drive game's program as C (nativemd-hedge), from Sonic Retro's disassembly.";
     return {};
 }
 
@@ -210,6 +212,12 @@ const std::vector<CreditSection> &credits()
              {"Sonic 3 A.I.R.",
               "By Eukaryot. GPL-3.0, source code at github.com/Eukaryot/sonic3air. It runs as its own program "
               "(its own app on Android), never inside rsdk-air."},
+             {"nativemd (Sonic 1 and 2, Mega Drive)",
+              "Native Mega Drive engine, github.com/jgermade/nativemd. MIT License. FM sound by ymfm, Aaron Giles, "
+              "BSD License."},
+             {"nativemd-hedge (Sonic 1 and 2, Mega Drive)",
+              "The games' programs as C, github.com/jgermade/nativemd-hedge, from the disassemblies of Sonic Retro. "
+              "Non-commercial license. The original games are SEGA's."},
          }},
         {"LIBRARIES",
          {
@@ -262,6 +270,8 @@ std::string engine_label(std::string_view module)
         return "RSDKV5U";
     if (module == "sonic3air")
         return "OXYGEN ENGINE";
+    if (module.starts_with("nativemd"))
+        return "NATIVEMD";
     std::string label(module);
     for (char &ch : label)
         ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
@@ -305,7 +315,7 @@ bool importable(const GameStatus &game)
 #endif
 }
 
-enum class Action { None, Left, Right, Up, Down, Accept, Back, More, Credits };
+enum class Action { None, Left, Right, Up, Down, Accept, Back, Version, Credits };
 
 } // namespace
 
@@ -317,10 +327,37 @@ struct Picker::Impl {
     ImFont *font_regular = nullptr;
     ImFont *font_bold = nullptr;
     std::string resources;
-    std::vector<Cover> covers;  // one per catalog() game
+    std::vector<Cover> covers;  // one per tile
     std::vector<SDL_GameController *> pads;
 
     // State between frames.
+    // A tile is a cover. It holds one catalog() game or, for Sonic 1 and 2, its versions
+    // (RSDK, nativeMD), chosen in the details panel.
+    std::vector<std::vector<int>> tiles = catalog_versions();
+    std::vector<int> picked = std::vector<int>(tiles.size(), -1);  // version chosen per tile; -1: none yet
+    std::vector<std::pair<ImVec2, ImVec2>> version_rects;          // of the focused tile, from the last frame
+
+    // The version a tile stands for: the player's choice, else the first one that can be
+    // played, else the first. As a position in tiles[tile].
+    int version(const std::vector<GameStatus> &games, int tile) const
+    {
+        const auto t = static_cast<std::size_t>(tile);
+        if (picked[t] >= 0)
+            return picked[t];
+        for (std::size_t v = 0; v < tiles[t].size(); ++v) {
+            if (games[static_cast<std::size_t>(tiles[t][v])].available)
+                return static_cast<int>(v);
+        }
+        return 0;
+    }
+
+    // The same as an index in `games`.
+    int game_index(const std::vector<GameStatus> &games, int tile) const
+    {
+        return tiles[static_cast<std::size_t>(tile)][static_cast<std::size_t>(version(games, tile))];
+    }
+
+    // Focused tile.
     int focus = -1;
     std::vector<float> lift;       // focus animation per tile, 0..1
     int backdrop = -1, backdrop_prev = -1;
@@ -438,9 +475,10 @@ struct Picker::Impl {
 
     void load_covers()
     {
-        covers.assign(catalog().size(), Cover{});
-        for (std::size_t i = 0; i < catalog().size(); ++i) {
-            const std::string base = resources + "art/covers/" + std::string(catalog()[i].id);
+        covers.assign(tiles.size(), Cover{});
+        for (std::size_t i = 0; i < tiles.size(); ++i) {
+            const GameSpec &game = catalog()[static_cast<std::size_t>(tiles[i].front())];
+            const std::string base = resources + "art/covers/" + std::string(game.cover);
             std::vector<unsigned char> glow;
             covers[i].art = load_texture(base + ".jpg", &glow);
             if (!glow.empty())
@@ -506,8 +544,8 @@ struct Picker::Impl {
         l.tile = std::max(64.0f * u, std::min(tile_for(cols), by_height));
         l.tile_h = l.tile * kCoverAspect;
         const float hgap = cols > 1 ? (width - static_cast<float>(cols) * l.tile) / static_cast<float>(cols - 1) : 0.0f;
-        // Centre covers + panel (about 160 px) vertically in the space between header and hints.
-        const float block = static_cast<float>(rows) * (l.tile_h + kCaption * u + gap) - gap + 22.0f * u + 160.0f * u;
+        // Centre covers + panel (up to about 200 px) vertically in the space between header and hints.
+        const float block = static_cast<float>(rows) * (l.tile_h + kCaption * u + gap) - gap + 22.0f * u + 200.0f * u;
         top = origin.y + std::max(top, top + (size.y - 64.0f * u - top - block) / 2);
         for (int i = 0; i < count; ++i) {
             const float x = left + static_cast<float>(i % cols) * (l.tile + hgap);
@@ -764,8 +802,12 @@ struct Picker::Impl {
         dl->PathStroke(rgba(235, 235, 240), 1.8f * u);
     }
 
-    void draw_tile(ImDrawList *dl, const Layout &l, const GameStatus &game, int index, float dt)
+    void draw_tile(ImDrawList *dl, const Layout &l, const std::vector<GameStatus> &games, int index, float dt)
     {
+        const std::vector<int> &versions = tiles[static_cast<std::size_t>(index)];
+        const GameStatus &game = games[static_cast<std::size_t>(versions.front())];
+        const bool playable = std::any_of(versions.begin(), versions.end(),
+                                          [&](int v) { return games[static_cast<std::size_t>(v)].available; });
         const float u = l.u;
         const bool focused = index == focus;
         float &lf = lift[static_cast<std::size_t>(index)];
@@ -793,10 +835,10 @@ struct Picker::Impl {
             ImVec2 uv0(0, 0), uv1(1, 1);
             if (art_aspect > tile_aspect) {
                 const float k = tile_aspect / art_aspect;
-                uv0.x = (1 - k) * cover_anchor_x(game.spec->id), uv1.x = uv0.x + k;
+                uv0.x = (1 - k) * cover_anchor_x(game.spec->cover), uv1.x = uv0.x + k;
             } else {
                 const float k = art_aspect / tile_aspect;
-                uv0.y = (1 - k) * cover_anchor_y(game.spec->id), uv1.y = uv0.y + k;
+                uv0.y = (1 - k) * cover_anchor_y(game.spec->cover), uv1.y = uv0.y + k;
             }
             dl->AddImageRounded(texture_ref(cover.art), min, max, uv0, uv1, IM_COL32_WHITE, round);
         } else {
@@ -806,7 +848,7 @@ struct Picker::Impl {
             text(dl, font_bold, 18.0f * u, ImVec2(min.x + 14.0f * u, min.y + 14.0f * u), rgba(240, 240, 250), title,
                  max.x - min.x - 28.0f * u);
         }
-        if (!game.available) {
+        if (!playable) {
             dl->AddRectFilled(min, max, rgba(8, 8, 14, focused ? 80 : 120), round);
             draw_lock(dl, ImVec2(max.x, min.y), u);
         }
@@ -865,13 +907,43 @@ struct Picker::Impl {
             return game.reason + "\nPress Import to choose another file.";
         }
         if (missing)
-            return "Copy your own " + file + " to:\n" + path_to_utf8(game.data_dir);
+            return "Copy your own " + file + ", named " + std::string(game.spec->drop_name) + ", to:\n" +
+                   path_to_utf8(game.drop_dir);
         return game.reason;
     }
 
-    // Sets play_min/max to the Play (or "Get the app") button; left at zero when inactive.
-    void draw_details(ImDrawList *dl, const Layout &l, const GameStatus &game, ImVec2 &play_min, ImVec2 &play_max)
+    // The version choice of the focused tile: one segment per version, the selected one
+    // filled. Dimmed names cannot be played yet. Sets version_rects.
+    void draw_versions(ImDrawList *dl, float u, const std::vector<GameStatus> &games, ImVec2 min, ImVec2 max)
     {
+        const std::vector<int> &versions = tiles[static_cast<std::size_t>(focus)];
+        const int selected = version(games, focus);
+        const float w = (max.x - min.x) / static_cast<float>(versions.size());
+        dl->AddRectFilled(min, max, rgba(255, 255, 255, 14), 999.0f);
+        dl->AddRect(min, max, rgba(255, 255, 255, 40), 999.0f, 1.0f * u);
+        for (std::size_t v = 0; v < versions.size(); ++v) {
+            const GameStatus &game = games[static_cast<std::size_t>(versions[v])];
+            const bool on = static_cast<int>(v) == selected;
+            const ImVec2 a(min.x + w * static_cast<float>(v), min.y), b(a.x + w, max.y);
+            if (on) {
+                const float in = 3.0f * u;
+                dl->AddRectFilled(ImVec2(a.x + in, a.y + in), ImVec2(b.x - in, b.y - in), rgba(236, 72, 153), 999.0f);
+            }
+            const std::string name(game.spec->version);
+            const ImVec2 ts = measure(font_bold, 15.0f * u, name);
+            text(dl, font_bold, 15.0f * u, ImVec2((a.x + b.x - ts.x) / 2, (a.y + b.y - ts.y) / 2),
+                 on ? IM_COL32_WHITE : game.available ? rgba(220, 220, 230) : rgba(140, 140, 156), name);
+            version_rects.emplace_back(a, b);
+        }
+    }
+
+    // Sets play_min/max to the Play (or "Get the app") button; left at zero when inactive.
+    void draw_details(ImDrawList *dl, const Layout &l, const std::vector<GameStatus> &games, ImVec2 &play_min,
+                      ImVec2 &play_max)
+    {
+        const std::vector<int> &versions = tiles[static_cast<std::size_t>(focus)];
+        const GameStatus &game = games[static_cast<std::size_t>(game_index(games, focus))];
+        version_rects.clear();
         const float u = l.u;
         const ImVec2 min = l.panel_min;
         const float pad = 28.0f * u;
@@ -882,7 +954,11 @@ struct Picker::Impl {
             return;
 
         const std::string engine = engine_label(game.spec->module);
-        const std::string title(game.spec->title);
+        // Every version goes by the cover's name; the label and the choice tell them apart.
+        const std::string title(games[static_cast<std::size_t>(versions.front())].spec->title);
+        const bool choice = versions.size() > 1;
+        const float choice_h = choice ? 40.0f * u + 12.0f * u : 0.0f;
+        const float gap = choice ? 12.0f * u : 18.0f * u;
         std::string chip;
         ImU32 chip_col = 0;
         const std::string line = status_line(game, chip, chip_col);
@@ -892,7 +968,7 @@ struct Picker::Impl {
         const std::string credit = engine_credit(game.spec->module);
         const float credit_h = credit.empty() ? 0.0f : 10.0f * u + measure(font_regular, 13.0f * u, credit, text_w).y;
         const float height = std::max(pad + 28.0f * u + title_h + 8.0f * u + line_h + credit_h + pad,
-                                      2 * pad + 30.0f * u + 18.0f * u + 52.0f * u);
+                                      2 * pad + 28.0f * u + gap + choice_h + 52.0f * u);
         const ImVec2 max(l.panel_max.x, std::min(min.y + height, l.panel_max.y));
         const ImU32 bg = rgba(24, 23, 33, 235);
 
@@ -931,7 +1007,12 @@ struct Picker::Impl {
         pill(std::to_string(game.spec->year), rgba(220, 220, 230), rgba(255, 255, 255, 40));
         pill(chip, chip_col, with_alpha(chip_col, 0.45f));
 
-        const ImVec2 bmin(rx, y + 28.0f * u + 18.0f * u), bmax(rx + std::min(right_w, 190.0f * u), bmin.y + 52.0f * u);
+        y += 28.0f * u + gap;
+        if (choice) {
+            draw_versions(dl, u, games, ImVec2(rx, y), ImVec2(rx + std::min(right_w, 230.0f * u), y + 40.0f * u));
+            y += choice_h;
+        }
+        const ImVec2 bmin(rx, y), bmax(rx + std::min(right_w, (choice ? 230.0f : 190.0f) * u), bmin.y + 52.0f * u);
         // A game in an app that is not installed gets a "Get the app" button instead.
         const bool get_app = !game.available && !get_app_url(game).empty();
         const bool install = !game.available && installable(game);
@@ -991,14 +1072,18 @@ struct Picker::Impl {
         x -= 26.0f * u;
     }
 
-    void draw_hints(ImDrawList *dl, float u, bool can_play)
+    void draw_hints(ImDrawList *dl, float u, bool can_play, bool choice)
     {
         const ImVec2 e = safe_max();
         float x = e.x - kMargin * u;
         const float y = e.y - 28.0f * u;
-        draw_hint(dl, x, y, u, nullptr, 0, "Arrows", "Navigate");
+        // Upright there is no room for all five: the version choice takes the place of the arrows.
+        if (!choice || safe_size().x > safe_size().y)
+            draw_hint(dl, x, y, u, nullptr, 0, "Arrows", "Navigate");
         draw_hint(dl, x, y, u, "X", rgba(110, 160, 250), "C", "Credits");
         draw_hint(dl, x, y, u, "B", rgba(240, 110, 110), "Esc", "Quit");
+        if (choice)
+            draw_hint(dl, x, y, u, "Y", rgba(240, 200, 90), "Tab", "Version");
         if (can_play)
             draw_hint(dl, x, y, u, "A", rgba(80, 220, 140), "Enter", "Play");
     }
@@ -1056,8 +1141,7 @@ struct Picker::Impl {
         case SDLK_SPACE: return Action::Accept;
         case SDLK_ESCAPE:
         case SDLK_AC_BACK: return Action::Back;
-        case SDLK_DELETE:
-        case SDLK_BACKSPACE: return Action::More;
+        case SDLK_TAB: return Action::Version;
         case SDLK_c:
         case SDLK_F1: return Action::Credits;
         default: return Action::None;
@@ -1075,7 +1159,7 @@ struct Picker::Impl {
         case SDL_CONTROLLER_BUTTON_START: return Action::Accept;
         case SDL_CONTROLLER_BUTTON_B:
         case SDL_CONTROLLER_BUTTON_BACK: return Action::Back;
-        case SDL_CONTROLLER_BUTTON_Y: return Action::More;
+        case SDL_CONTROLLER_BUTTON_Y: return Action::Version;
         case SDL_CONTROLLER_BUTTON_X: return Action::Credits;
         default: return Action::None;
         }
@@ -1193,14 +1277,14 @@ void Picker::resume()
 int Picker::choose(const std::vector<GameStatus> &games)
 {
     Impl &s = *impl_;
-    const int count = static_cast<int>(games.size());
-    if (count == 0)
+    if (games.size() != catalog().size())
         return -1;
-    s.lift.resize(games.size(), 0.0f);
+    const int count = static_cast<int>(s.tiles.size());
+    s.lift.resize(s.tiles.size(), 0.0f);
     if (s.focus < 0 || s.focus >= count) {
         s.focus = 0;
         for (int i = 0; i < count; ++i) {
-            if (games[static_cast<std::size_t>(i)].available) {
+            if (games[static_cast<std::size_t>(s.game_index(games, i))].available) {
                 s.focus = i;
                 break;
             }
@@ -1249,16 +1333,19 @@ int Picker::choose(const std::vector<GameStatus> &games)
             if (a == Action::Back) {
                 s.confirm_quit = true;
                 s.confirm_focus = 0;  // No
-            } else if (a == Action::More) {
-                // Nothing to delete on the covers.
+            } else if (a == Action::Version) {
+                const int versions = static_cast<int>(s.tiles[static_cast<std::size_t>(s.focus)].size());
+                if (versions > 1)
+                    s.picked[static_cast<std::size_t>(s.focus)] = (s.version(games, s.focus) + 1) % versions;
             } else if (a == Action::Accept) {
-                const GameStatus &game = games[static_cast<std::size_t>(s.focus)];
+                const int index = s.game_index(games, s.focus);
+                const GameStatus &game = games[static_cast<std::size_t>(index)];
                 if (game.available)
-                    chosen = s.focus;
+                    chosen = index;
                 else if (installable(game))
-                    chosen = kInstallBase - s.focus;
+                    chosen = kInstallBase - index;
                 else if (importable(game))
-                    chosen = kImportBase - s.focus;
+                    chosen = kImportBase - index;
                 else if (const std::string url = get_app_url(game); !url.empty())
                     SDL_OpenURL(url.c_str());
             } else {
@@ -1331,6 +1418,15 @@ int Picker::choose(const std::vector<GameStatus> &games)
                     act(Action::Accept);
                     break;
                 }
+                bool on_version = false;
+                for (std::size_t v = 0; v < s.version_rects.size(); ++v) {
+                    if (hit(p, s.version_rects[v].first, s.version_rects[v].second)) {
+                        s.picked[static_cast<std::size_t>(s.focus)] = static_cast<int>(v);
+                        on_version = true;
+                    }
+                }
+                if (on_version)
+                    break;
                 const int tile = s.tile_at(p, count);
                 if (tile >= 0) {
 #if !defined(__ANDROID__)
@@ -1381,13 +1477,14 @@ int Picker::choose(const std::vector<GameStatus> &games)
         play_min = play_max = ImVec2(0, 0);
         for (int i = 0; i < count; ++i) {
             if (i != s.focus)
-                s.draw_tile(dl, l, games[static_cast<std::size_t>(i)], i, dt);
+                s.draw_tile(dl, l, games, i, dt);
         }
-        s.draw_tile(dl, l, games[static_cast<std::size_t>(s.focus)], s.focus, dt);  // on top
-        s.draw_details(dl, l, games[static_cast<std::size_t>(s.focus)], play_min, play_max);
-        const GameStatus &focused = games[static_cast<std::size_t>(s.focus)];
+        s.draw_tile(dl, l, games, s.focus, dt);  // on top
+        s.draw_details(dl, l, games, play_min, play_max);
+        const GameStatus &focused = games[static_cast<std::size_t>(s.game_index(games, s.focus))];
         s.draw_hints(dl, u, focused.available || installable(focused) || importable(focused) ||
-                                   !get_app_url(focused).empty());
+                                   !get_app_url(focused).empty(),
+                     s.tiles[static_cast<std::size_t>(s.focus)].size() > 1);
         s.draw_confirm(ImGui::GetForegroundDrawList(), u, dt, confirm_rects);
         s.draw_credits(ImGui::GetForegroundDrawList(), u, dt);
         ImGui::Render();

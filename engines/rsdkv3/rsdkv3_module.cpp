@@ -291,22 +291,22 @@ RSDKAIR_EXPORT const RsdkAirGameInfo *const *rsdkair_engine_games(void) { return
 RSDKAIR_EXPORT int rsdkair_engine_main(const RsdkAirEngineArgs *args)
 {
     if (!args || args->abi_version != RSDKAIR_ABI_VERSION || !args->game_id || !supported(args->game_id) ||
-        !args->data_dir || !args->save_dir)
+        !args->data_file || !args->save_dir)
         return RSDKAIR_EXIT_BAD_ARGS;
     for (int i = 0; i < args->argc; ++i) {
         std::fprintf(stderr, "rsdkv3: unknown argument %s\n", args->argv[i]);
         return RSDKAIR_EXIT_BAD_ARGS;
     }
 
-    const fs::path data_dir = rsdkair::path_from_utf8(args->data_dir);
+    const fs::path data_path = rsdkair::path_from_utf8(args->data_file);
     const fs::path save_dir = rsdkair::path_from_utf8(args->save_dir);
 
     // Data.rsdk relative to the save folder, which is where the engine resolves it from.
     // Absolute if no relative path exists (another drive).
     std::error_code ec;
-    fs::path data_file = fs::relative(data_dir / "Data.rsdk", save_dir, ec);
+    fs::path data_file = fs::relative(data_path, save_dir, ec);
     if (ec || data_file.empty())
-        data_file = data_dir / "Data.rsdk";
+        data_file = data_path;
     std::string data_file_text = rsdkair::path_to_utf8(data_file);
     for (char &c : data_file_text) {
         if (c == '\\')

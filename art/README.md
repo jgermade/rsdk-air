@@ -9,7 +9,8 @@ trademarks of SEGA.
 
 ## covers/
 
-One square cover per game, `covers/<game id>.jpg`, shown in the picker's row of covers
+One square cover per game, `covers/<name>.jpg` (the `cover` of `src/core/catalog.cpp`; the Mega
+Drive versions of Sonic 1 and 2 share the cover of the RSDK ones), shown in the picker's row of covers
 and, blurred, as its backdrop.
 The picker shows covers at 4:5, so it trims the sides of the square art: evenly, except
 where `cover_anchor_x()` in `src/launcher/picker.cpp` says otherwise: Sonic CD keeps the

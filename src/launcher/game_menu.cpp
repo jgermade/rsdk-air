@@ -1,5 +1,6 @@
 #include "game_menu.hpp"
 
+#include <rsdkair/catalog.hpp>
 #include <rsdkair/ini.hpp>
 #include <rsdkair/saves_rsdkv4.hpp>
 
@@ -562,6 +563,8 @@ bool hit(ImVec2 p, ImVec2 min, ImVec2 max)
 
 struct GameMenu::Impl {
     std::string game_id, title;
+    std::string cover_id;  // art/covers/<cover_id>.jpg
+    bool saves_itself = true;  // false: the Mega Drive games, which only have saved states
     std::filesystem::path settings_file;  // <save>/rsdk-air.ini: the menu's own settings
     RsdkAirHost hooks{};
     const RsdkAirEngineControl *control = nullptr;
@@ -666,6 +669,9 @@ struct GameMenu::Impl {
 #if defined(__ANDROID__)
         touch_supported = true;
 #endif
+        const GameSpec *spec = find_game(game_id);
+        cover_id = spec ? std::string(spec->cover) : game_id;
+        saves_itself = !spec || !spec->module.starts_with("nativemd");
         load_settings();
         hooks.ctx = this;
         hooks.attach = [](void *ctx, const RsdkAirEngineControl *c, int starting) {
@@ -1817,7 +1823,7 @@ struct GameMenu::Impl {
         if (frozen != ImTextureID_Invalid) {
             dl->AddImage(ImTextureRef(frozen), ImVec2(0, 0), size, frozen_uv0, frozen_uv1);
         } else {
-            const ImTextureID cover = art("covers/" + game_id + ".jpg", false);
+            const ImTextureID cover = art("covers/" + cover_id + ".jpg", false);
             if (cover != ImTextureID_Invalid)
                 draw_fit(dl, cover, 1.0f, ImVec2(0, 0), size, true);
         }
@@ -1829,7 +1835,10 @@ struct GameMenu::Impl {
         if (screen == Screen::Settings)
             draw_settings(dl, u);
         else if (screen == Screen::ConfirmExit)
-            draw_dialog(dl, u, "Back to the launcher?", "The game saves where the game itself saves.", "Stay", "Leave");
+            draw_dialog(dl, u, "Back to the launcher?",
+                        saves_itself ? "The game saves where the game itself saves."
+                                     : "The game has no saves of its own: use Save state first to go on later.",
+                        "Stay", "Leave");
         else if (screen == Screen::ConfirmDelete)
             draw_dialog(dl, u, "Delete game " + std::to_string(delete_slot + 1) + "?", "This cannot be undone.",
                         "Cancel", "Delete");

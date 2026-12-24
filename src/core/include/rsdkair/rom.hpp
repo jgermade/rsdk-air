@@ -24,4 +24,16 @@ Check check_s3k_rom(std::uintmax_t size, std::span<const std::uint8_t> header);
 // Reads only the header of the file at path.
 Check check_s3k_rom_file(const std::filesystem::path &path);
 
+// A Mega Drive ROM that must be one exact image: nativemd-hedge's C reads its data at the
+// addresses of that revision. `name` is the game's name, for the messages.
+struct MdRom {
+    const char *name;
+    std::uintmax_t size;
+    const char *sha256;
+};
+extern const MdRom kMdSonic1;  // Sonic the Hedgehog, revision 01
+extern const MdRom kMdSonic2;  // Sonic the Hedgehog 2, revision 01
+
+Check check_md_rom_file(const std::filesystem::path &path, const MdRom &rom);
+
 } // namespace rsdkair

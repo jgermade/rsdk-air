@@ -1,5 +1,7 @@
 #include <rsdkair/rom.hpp>
 
+#include <rsdkair/sha256.hpp>
+
 #include <algorithm>
 #include <fstream>
 #include <string_view>
@@ -60,6 +62,26 @@ Check check_s3k_rom_file(const std::filesystem::path &path)
     in.read(reinterpret_cast<char *>(header.data()), static_cast<std::streamsize>(header.size()));
     header.resize(static_cast<std::size_t>(in.gcount()));
     return check_s3k_rom(size, header);
+}
+
+const MdRom kMdSonic1 = {"Sonic the Hedgehog", 512 * 1024,
+                         "1b7f6635bd713f37f3c2f44f302b872c2e3c5f56e63637918dad4637146900fd"};
+const MdRom kMdSonic2 = {"Sonic the Hedgehog 2", 1024 * 1024,
+                         "193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b"};
+
+Check check_md_rom_file(const std::filesystem::path &path, const MdRom &rom)
+{
+    const std::string wanted = std::string(rom.name) + " for the Mega Drive, revision 01 (REV01)";
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(path, ec);
+    if (ec)
+        return {false, "no ROM: this needs " + wanted};
+    if (size != rom.size)
+        return {false, "the ROM is " + std::to_string(size) + " bytes; " + wanted + " has " + std::to_string(rom.size) +
+                           " (a plain .bin or .md file, not .smd or .zip)"};
+    if (sha256_file(path) != rom.sha256)
+        return {false, "not the right ROM: this needs " + wanted + "; other revisions and modified ROMs do not work"};
+    return {true, {}};
 }
 
 } // namespace rsdkair

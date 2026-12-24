@@ -1,14 +1,15 @@
 # rsdk-air
 
-One native app (C++20, SDL2) that bundles the RSDKv3, RSDKv4 and RSDKv5U engines and
-Sonic 3 A.I.R., and asks at startup which game to play. Targets Windows, Linux, macOS
+One native app (C++20, SDL2) that bundles the RSDKv3, RSDKv4 and RSDKv5U engines,
+Sonic 3 A.I.R. and the Mega Drive versions of Sonic 1 and 2 (as C, on
+[nativemd](https://github.com/jgermade/nativemd)), and asks at startup which game to play. Targets Windows, Linux, macOS
 and Android. No game data is included: you provide your own files.
 
 Our own code is under the [MIT License](LICENSE). The bundled engines keep their own
 licenses (non-commercial RSDK decompilation licenses, GPL-3.0 for Sonic 3 A.I.R.); see
 [`ROADMAP/2026-11-20/upstreams-and-licensing.md`](ROADMAP/2026-11-20/upstreams-and-licensing.md).
 
-Current plan: [`ROADMAP/2026-11-20/`](ROADMAP/2026-11-20/overview.md).
+Current plan: [`ROADMAP/2026-12-23/`](ROADMAP/2026-12-23/overview.md).
 
 ## Build
 
@@ -24,6 +25,27 @@ ctest --test-dir build
 ./build/bin/rsdk-air --game sonic2                         # the game's own menus
 ./build/bin/rsdk-air --game sonic2 -- --slot 0 --player 1  # straight into save slot 0 as Tails
 ```
+
+Sonic 1 and Sonic 2 come in two versions, chosen above Play on their covers (Tab, or Y on a
+pad): **RSDK** (the 2013 remakes, `Data.rsdk`) and **nativeMD** (the Mega Drive originals).
+The nativeMD ones take options besides those in the menu:
+`--game sonic1md -- --region eu --mod fixbugs=off` (see `engines/nativemd/nativemd_module.cpp`).
+
+### Your game files
+
+On desktop, put them all in one folder, `roms/` inside the data folder (on Linux
+`~/.local/share/rsdk-air/roms/`; the launcher creates it, `--list` shows it):
+
+| File | What it is |
+| --- | --- |
+| `Sonic1.rsdk`, `Sonic2.rsdk`, `SonicCD.rsdk`, `SonicMania.rsdk` | Each game's `Data.rsdk` |
+| `Sonic1.md`, `Sonic2.md` | The Mega Drive ROMs, revision 01, for the nativeMD versions |
+| `Sonic3K.md` | Sonic 3 & Knuckles (4 MB), for Sonic 3 A.I.R. |
+| `SonicDefinitive.md` | Optional: Sonic 1 Definitive (SHC 2021), whose Sonic the nativeMD versions can use |
+
+The names have no spaces; upper or lower case does not matter, and a ROM may also be `.bin` or `.gen`. A file that is
+not there (or not valid) is looked for in its own folder, `games/<id>/`, under its original
+name (`games/sonic1/Data.rsdk`, `games/sonic1md/sonic1.bin`...).
 
 Android (JDK 17, Android SDK with NDK 27.2.12479018 and CMake 3.22.1):
 
@@ -43,7 +65,7 @@ content. Only for builds you keep for yourself: never distribute them.
 | `src/launcher/` | The `rsdk-air` executable (`libmain.so` on Android), with the cover-mosaic picker (Dear ImGui) |
 | `art/` | Picker covers, with their provenance in `art/README.md`; removable, the picker falls back to neutral art |
 | `assets/fonts/` | Inter (SIL OFL 1.1), the picker's font |
-| `engines/` | Engine modules: `rsdkv3/` (Sonic CD), `rsdkv4/` (Sonic 1, Sonic 2), `rsdkv5/` (Sonic Mania); `deps/` (ogg, vorbis, theora, GLEW); `dummy/` is test-only |
+| `engines/` | Engine modules: `rsdkv3/` (Sonic CD), `rsdkv4/` (Sonic 1, Sonic 2), `rsdkv5/` (Sonic Mania), `nativemd/` (Sonic 1 and 2 for the Mega Drive, one module each; not on Windows yet); `deps/` (ogg, vorbis, theora, GLEW); `dummy/` is test-only |
 | `android/` | Gradle project: `LauncherActivity` + `GameActivity` in a `:game` process |
 | `third_party/` | SDL2, Dear ImGui, stb and the engines, as pinned git submodules |
 | `site/` | Landing page, deployed by `release.yml` |

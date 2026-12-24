@@ -12,14 +12,22 @@ if(TARGET rsdkv4)
     add_test(NAME rsdkv4_module COMMAND rsdkair_tests rsdkv4_module)
 endif()
 
-foreach(name catalog cli rom detect detect_engines sha256 s3air windows_quoting module_hidden_symbols run_engine run_engine_errors child_process
+if(TARGET nativemd_sonic1)
+    target_compile_definitions(rsdkair_tests PRIVATE
+        "RSDKAIR_NATIVEMD_SONIC1_MODULE=\"$<TARGET_FILE:nativemd_sonic1>\""
+        "RSDKAIR_NATIVEMD_SONIC2_MODULE=\"$<TARGET_FILE:nativemd_sonic2>\"")
+    add_dependencies(rsdkair_tests nativemd_sonic1 nativemd_sonic2)
+    add_test(NAME nativemd_modules COMMAND rsdkair_tests nativemd_modules)
+endif()
+
+foreach(name catalog cli rom md_rom detect drop_folder detect_engines sha256 s3air windows_quoting module_hidden_symbols run_engine run_engine_errors child_process
         ini saves_rsdkv4)
     add_test(NAME ${name} COMMAND rsdkair_tests ${name})
 endforeach()
 
 # The real executable, without a display: --version and --list never open a window.
 add_test(NAME launcher_version COMMAND rsdk-air --version)
-set_tests_properties(launcher_version PROPERTIES PASS_REGULAR_EXPRESSION "rsdk-air .* \\(engine ABI 4, Plus o(n|ff)\\)")
+set_tests_properties(launcher_version PROPERTIES PASS_REGULAR_EXPRESSION "rsdk-air .* \\(engine ABI 5, Plus o(n|ff)\\)")
 
 set(empty_root "${CMAKE_CURRENT_BINARY_DIR}/empty-root")
 add_test(NAME launcher_list COMMAND rsdk-air --list --data-root "${empty_root}")

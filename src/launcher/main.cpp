@@ -125,7 +125,14 @@ void show_error(const std::string &title, const std::string &message)
 
 int list_games(const fs::path &root)
 {
-    std::printf("Data folder: %s\n\n", path_to_utf8(root).c_str());
+    std::printf("Data folder: %s\n", path_to_utf8(root).c_str());
+#if !defined(__ANDROID__)
+    std::printf("Your game files: %s (", path_to_utf8(drop_dir(root)).c_str());
+    for (const GameSpec &game : catalog())
+        std::printf("%s%s", &game == &catalog().front() ? "" : ", ", std::string(game.drop_name).c_str());
+    std::printf(")\n");
+#endif
+    std::printf("\n");
     for (const GameStatus &status : detect_games(root, platform_probe(root))) {
         std::printf("%-8s %-22s %s\n", std::string(status.spec->id).c_str(), std::string(status.spec->title).c_str(),
                     status.available ? "available" : ("not available: " + status.reason).c_str());
@@ -171,8 +178,14 @@ int run_game(const Options &options, const fs::path &root)
     run.module = module_path(game->module);
     run.game_id = std::string(game->id);
     run.data_dir = status.data_dir;
+    run.data_file = status.data_file;
     run.save_dir = status.save_dir;
     run.extra_args = options.extra_args;
+    if (game->module.starts_with("nativemd")) {
+        // Its sprites become an option of the game; the player's own arguments come after.
+        if (const fs::path hack = find_definitive(root); !hack.empty())
+            run.extra_args.insert(run.extra_args.begin(), {"--mod", "sonic-sprites-file=" + path_to_utf8(hack)});
+    }
     run.host = menu.host();
 
     std::string error;
@@ -299,12 +312,11 @@ int run_message_box_picker(const fs::path &root)
 
         std::string message;
         if (available.empty()) {
-            message = "No games found. Put your own game files here:\n\n";
+            message = "No games found. Put your own game files in " + path_to_utf8(drop_dir(root)) + ":\n\n";
             for (const GameStatus &status : games) {
                 if (!status.engine_found)
                     continue;  // this build cannot run it anyway
-                message += "  " + std::string(status.spec->title) + ": " + path_to_utf8(status.data_dir) + "/" +
-                           std::string(status.spec->required.front()) + "\n";
+                message += "  " + std::string(status.spec->title) + ": " + std::string(status.spec->drop_name) + "\n";
             }
         } else {
             message = "Which game do you want to play?";
@@ -492,6 +504,12 @@ int run_picker(const fs::path &root)
     struct SdlQuit {
         ~SdlQuit() { SDL_Quit(); }
     } sdl_quit;  // declared before the picker, so it runs after the picker is destroyed
+
+#if !defined(__ANDROID__)
+    // The folder the picker asks to put the game files in: there to be found.
+    std::error_code ec;
+    fs::create_directories(drop_dir(root), ec);
+#endif
 
     Picker picker;
     std::string error;

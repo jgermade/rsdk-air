@@ -1,6 +1,9 @@
 // Finding the player's game data, and whether this build can run the game.
 //
-//   <root>/games/<id>/<required files>   read-only game data
+//   <root>/roms/<drop name>              one folder for all the games' files, each with a
+//                                        name of its own (Sonic1.rsdk, Sonic1.md...)
+//   <root>/games/<id>/<required files>   the same files, one folder per game: used when the
+//                                        one in roms/ is missing or not valid
 //   <root>/saves/<id>/                   written by the engine
 #pragma once
 
@@ -20,10 +23,22 @@ struct GameStatus {
     bool engine_found = false;  // this build can run the game (its data may still be missing)
     std::string reason;         // why it is not available (empty when available)
     std::filesystem::path data_dir;
+    std::filesystem::path data_file;  // the file found: in roms/ or in data_dir
+    std::filesystem::path drop_dir;   // <root>/roms
     std::filesystem::path save_dir;
 };
 
 std::filesystem::path game_data_dir(const std::filesystem::path &root, const GameSpec &game);
+std::filesystem::path drop_dir(const std::filesystem::path &root);
+
+// The file in <root>/roms/ that goes by `name`, or an empty path. Case does
+// not matter ("soniccd.RSDK" is SonicCD.rsdk), and a ROM may be .md, .bin or .gen.
+std::filesystem::path find_dropped(const std::filesystem::path &root, std::string_view name);
+
+// Sonic 1 Definitive's image in <root>/roms/ ("SonicDefinitive.md"), whose sprites the
+// nativeMD versions can use, or an empty path.
+std::filesystem::path find_definitive(const std::filesystem::path &root);
+
 std::filesystem::path game_save_dir(const std::filesystem::path &root, const GameSpec &game);
 
 // Empty if the engine module can be used, otherwise why not.
