@@ -9,7 +9,7 @@ Our own code is under the [MIT License](LICENSE). The bundled engines keep their
 licenses (non-commercial RSDK decompilation licenses, GPL-3.0 for Sonic 3 A.I.R.); see
 [`ROADMAP/2026-11-20/upstreams-and-licensing.md`](ROADMAP/2026-11-20/upstreams-and-licensing.md).
 
-Current plan: [`ROADMAP/2026-12-23/`](ROADMAP/2026-12-23/overview.md).
+Current plan: [`ROADMAP/2026-12-24/`](ROADMAP/2026-12-24/overview.md).
 
 ## Build
 
@@ -27,7 +27,7 @@ ctest --test-dir build
 ```
 
 Sonic 1 and Sonic 2 come in two versions, chosen above Play on their covers (Tab, or Y on a
-pad): **RSDK** (the 2013 remakes, `Data.rsdk`) and **nativeMD** (the Mega Drive originals).
+pad; the last one played is remembered): **RSDK** (the 2013 remakes, `Data.rsdk`) and **nativeMD** (the Mega Drive originals).
 The nativeMD ones take options besides those in the menu:
 `--game sonic1md -- --region eu --mod fixbugs=off` (see `engines/nativemd/nativemd_module.cpp`).
 
@@ -65,7 +65,7 @@ content. Only for builds you keep for yourself: never distribute them.
 | `src/launcher/` | The `rsdk-air` executable (`libmain.so` on Android), with the cover-mosaic picker (Dear ImGui) |
 | `art/` | Picker covers, with their provenance in `art/README.md`; removable, the picker falls back to neutral art |
 | `assets/fonts/` | Inter (SIL OFL 1.1), the picker's font |
-| `engines/` | Engine modules: `rsdkv3/` (Sonic CD), `rsdkv4/` (Sonic 1, Sonic 2), `rsdkv5/` (Sonic Mania), `nativemd/` (Sonic 1 and 2 for the Mega Drive, one module each; not on Windows yet); `deps/` (ogg, vorbis, theora, GLEW); `dummy/` is test-only |
+| `engines/` | Engine modules: `rsdkv3/` (Sonic CD), `rsdkv4/` (Sonic 1, Sonic 2), `rsdkv5/` (Sonic Mania), `nativemd/` (Sonic 1 and 2 for the Mega Drive, one module each); `deps/` (ogg, vorbis, theora, GLEW); `dummy/` is test-only |
 | `android/` | Gradle project: `LauncherActivity` + `GameActivity` in a `:game` process |
 | `third_party/` | SDL2, Dear ImGui, stb and the engines, as pinned git submodules |
 | `site/` | Landing page, deployed by `release.yml` |

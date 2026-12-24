@@ -20,6 +20,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace rsdkair {
@@ -43,6 +44,10 @@ public:
     // data (returns kImportBase - index; Android) or quits
     // (returns kQuit). The focus is kept between calls.
     int choose(const std::vector<GameStatus> &games);
+
+    // Makes a game the version its cover starts with (the last one played), as long as it can
+    // be played and the player does not choose another. Unknown ids are ignored.
+    void prefer(std::string_view game_id);
 
     // Shows a progress dialog over the picker until done() is true. status() gives the
     // line of text, progress() a fraction (negative: unknown). Polled every frame.

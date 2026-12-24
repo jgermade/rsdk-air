@@ -335,15 +335,19 @@ struct Picker::Impl {
     // (RSDK, nativeMD), chosen in the details panel.
     std::vector<std::vector<int>> tiles = catalog_versions();
     std::vector<int> picked = std::vector<int>(tiles.size(), -1);  // version chosen per tile; -1: none yet
+    std::vector<int> preferred = picked;                           // the last version played; -1: none
     std::vector<std::pair<ImVec2, ImVec2>> version_rects;          // of the focused tile, from the last frame
 
-    // The version a tile stands for: the player's choice, else the first one that can be
-    // played, else the first. As a position in tiles[tile].
+    // The version a tile stands for: the player's choice, else the last one played, else the
+    // first one that can be played, else the first. As a position in tiles[tile].
     int version(const std::vector<GameStatus> &games, int tile) const
     {
         const auto t = static_cast<std::size_t>(tile);
         if (picked[t] >= 0)
             return picked[t];
+        if (preferred[t] >= 0 &&
+            games[static_cast<std::size_t>(tiles[t][static_cast<std::size_t>(preferred[t])])].available)
+            return preferred[t];
         for (std::size_t v = 0; v < tiles[t].size(); ++v) {
             if (games[static_cast<std::size_t>(tiles[t][v])].available)
                 return static_cast<int>(v);
@@ -1250,6 +1254,17 @@ bool Picker::open(std::string &error)
         }
     }
     return true;
+}
+
+void Picker::prefer(std::string_view game_id)
+{
+    Impl &s = *impl_;
+    for (std::size_t t = 0; t < s.tiles.size(); ++t) {
+        for (std::size_t v = 0; v < s.tiles[t].size(); ++v) {
+            if (catalog()[static_cast<std::size_t>(s.tiles[t][v])].id == game_id)
+                s.preferred[t] = static_cast<int>(v);
+        }
+    }
 }
 
 void Picker::suspend()

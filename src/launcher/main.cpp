@@ -16,6 +16,7 @@
 #include <rsdkair/cli.hpp>
 #include <rsdkair/detect.hpp>
 #include <rsdkair/engine.h>
+#include <rsdkair/ini.hpp>
 #include <rsdkair/paths.hpp>
 #include <rsdkair/process.hpp>
 #include <rsdkair/run_engine.hpp>
@@ -26,8 +27,10 @@
 
 #include <atomic>
 #include <cstdio>
+#include <fstream>
 #include <thread>
 #include <initializer_list>
+#include <iterator>
 #include <string_view>
 #include <string>
 #include <vector>
@@ -518,6 +521,17 @@ int run_picker(const fs::path &root)
         return run_message_box_picker(root);
     }
 
+    // The last version played of each cover that has several ([Versions] sonic1=sonic1md).
+    const fs::path settings = root / "rsdk-air.ini";
+    {
+        std::ifstream in(settings, std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        for (const GameSpec &game : catalog()) {
+            if (!game.version.empty() && game.version_of.empty())
+                picker.prefer(ini_get(text, "Versions", game.id));
+        }
+    }
+
     for (;;) {
         const std::vector<GameStatus> games = detect_games(root, platform_probe(root));  // again after each game
         const int choice = picker.choose(games);
@@ -532,6 +546,8 @@ int run_picker(const fs::path &root)
         if (choice < 0)
             break;
         const GameSpec &game = *games[static_cast<std::size_t>(choice)].spec;
+        if (!game.version.empty())  // not being able to write it only forgets the choice
+            ini_set_file(settings, "Versions", game.version_of.empty() ? game.id : game.version_of, game.id);
         picker.suspend();
         const bool started = start_game_process(game, root, {}, error);
         picker.resume();
