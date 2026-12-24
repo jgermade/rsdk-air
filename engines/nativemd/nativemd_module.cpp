@@ -495,6 +495,22 @@ unsigned fit_width(int w, int h)
     return fit < 336 ? 320 : std::min(fit, most);
 }
 
+// The picture's scale: all of it in the window, or, when only a few of its lines or columns
+// are in the way of filling the window, without them. The width goes in steps of 16 pixels up
+// to NMD_WIDTH_MAX, so it is seldom the window's own; a 20:9 phone lacks 18 pixels of it, or
+// 8 lines of 224. Nothing the games write is in the first and last 8 lines.
+float picture_scale(int out_w, int out_h, int view_w, int view_h)
+{
+    const float across = static_cast<float>(out_w) / static_cast<float>(view_w);
+    const float down = static_cast<float>(out_h) / static_cast<float>(view_h);
+    const float fit = std::min(across, down), fill = std::max(across, down);
+    const float lines = static_cast<float>(view_h) - static_cast<float>(out_h) / fill;
+    const float columns = static_cast<float>(view_w) - static_cast<float>(out_w) / fill;
+    if (columns > 8 || lines > 24)
+        return fit;  // another shape: bars
+    return std::min(fill, static_cast<float>(out_h) / static_cast<float>(view_h - 16));
+}
+
 // Holds the frame until its time. With VSync at the game's rate, SDL_RenderPresent has
 // already waited and there is little left; on a faster display, or with the window hidden,
 // this is what sets the pace.
@@ -534,12 +550,14 @@ void present(void *, std::uint64_t, const std::uint32_t *argb, int width, int he
     SDL_RenderClear(g_renderer);
     if (g_texture && view_h > 0) {
         SDL_UpdateTexture(g_texture, nullptr, argb, static_cast<int>(nmd_framebuffer_stride() * sizeof(*argb)));
-        const float scale = std::min(static_cast<float>(out_w) / static_cast<float>(view_w),
-                                     static_cast<float>(out_h) / static_cast<float>(view_h));
+        const float scale = picture_scale(out_w, out_h, view_w, view_h);
         // More picture than window (a smoothing scale, both fields): averaged, not dropped.
         const bool shrunk = static_cast<float>(height) > static_cast<float>(view_h) * scale;
         SDL_SetTextureScaleMode(g_texture, shrunk ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
-        const float w = static_cast<float>(view_w) * scale, h = static_cast<float>(view_h) * scale;
+        float w = static_cast<float>(view_w) * scale;
+        const float h = static_cast<float>(view_h) * scale;
+        if (w < static_cast<float>(out_w) && w > static_cast<float>(out_w) * 0.98f)
+            w = static_cast<float>(out_w);  // a 21:9 screen: 1% wider rather than two thin bars
         const SDL_FRect dst = {(static_cast<float>(out_w) - w) / 2, (static_cast<float>(out_h) - h) / 2, w, h};
         SDL_RenderCopyF(g_renderer, g_texture, nullptr, &dst);
     }
