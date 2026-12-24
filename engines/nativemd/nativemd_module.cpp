@@ -10,6 +10,7 @@
 //   --region jp|us|eu   the console (eu: 50 Hz)
 //   --mod NAME[=VALUE]  a game option (nativemd-hedge's README, "Mods"); not saved
 //   --width N           a widescreen picture's width; not saved
+//   --window X,Y,W,H[,max|,full]  opens where the launcher's window is, as it is
 //   --windowed          a window, whatever the settings say
 //   --frames N          stops after N frames (checks)
 //
@@ -82,6 +83,8 @@ std::array<SDL_GameController *, 2> g_pads{};
 int g_volume = 100;
 int g_region = 1;           // index into kRegions; a change applies at the next start
 bool g_fullscreen = false;
+bool g_maximized = false;
+SDL_Rect g_place = {SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 720};  // as the launcher's
 double g_frame_s = 1.0 / 59.922;
 Uint64 g_next = 0;          // when the next frame is due (performance counter); 0: now
 std::uint64_t g_frames_total = 0;
@@ -610,18 +613,12 @@ bool open_sdl()
         std::fprintf(stderr, "%s: SDL_Init: %s\n", g_game.id, SDL_GetError());
         return false;
     }
-    // A window at the display's proportion, which widescreen "auto" then fills.
-    SDL_DisplayMode mode{};
-    int h = 672, w = 960;
-    if (SDL_GetDesktopDisplayMode(0, &mode) == 0) {
-        while (h > 224 && h > mode.h * 9 / 10)
-            h -= 224;
-        w = static_cast<int>(std::max(fit_width(mode.w, mode.h), 320u)) * h / 224;
-    }
     Uint32 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
     if (g_fullscreen)
         flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-    g_window = SDL_CreateWindow(g_game.title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags);
+    else if (g_maximized)
+        flags |= SDL_WINDOW_MAXIMIZED;
+    g_window = SDL_CreateWindow(g_game.title, g_place.x, g_place.y, g_place.w, g_place.h, flags);
     if (g_window)
         g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (g_window && !g_renderer)
@@ -629,6 +626,19 @@ bool open_sdl()
     if (!g_renderer) {
         std::fprintf(stderr, "%s: cannot open a window: %s\n", g_game.id, SDL_GetError());
         return false;
+    }
+    // X11 places a new window by its title bar, not by its picture, and says so a moment later.
+    // After the renderer, which may make the window anew.
+    const char *driver = SDL_GetCurrentVideoDriver();
+    if (!g_fullscreen && !g_maximized && !SDL_WINDOWPOS_ISCENTERED(g_place.x) && driver &&
+        std::strcmp(driver, "x11") == 0) {
+        int x = g_place.x, y = g_place.y;
+        for (int i = 0; i < 20 && x == g_place.x && y == g_place.y; ++i) {
+            SDL_Delay(10);
+            SDL_PumpEvents();
+            SDL_GetWindowPosition(g_window, &x, &y);
+        }
+        SDL_SetWindowPosition(g_window, g_place.x, g_place.y);
     }
     SDL_StopTextInput();  // macOS: a held letter key would open the accents' picker
 
@@ -658,6 +668,28 @@ std::string read_text(const fs::path &path)
 {
     std::ifstream in(path, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+// --window: the launcher's window (Picker::window_placement).
+bool parse_place(const char *text)
+{
+    SDL_Rect r{};
+    int used = 0;
+    if (std::sscanf(text, "%d,%d,%d,%d%n", &r.x, &r.y, &r.w, &r.h, &used) != 4 || r.w < 1 || r.h < 1)
+        return false;
+    const std::string state = text + used;
+    if (!state.empty() && state != ",max" && state != ",full")
+        return false;
+    if (state.empty()) {
+        g_place = r;
+    } else {
+        // Only which display: leaving that state goes back to a window of the usual size.
+        g_maximized = state == ",max";
+        g_fullscreen = g_fullscreen || state == ",full";
+        g_place.x = r.x + (r.w - g_place.w) / 2;
+        g_place.y = r.y + (r.h - g_place.h) / 2;
+    }
+    return true;
 }
 
 int bad_args(const char *what)
@@ -717,6 +749,9 @@ RSDKAIR_EXPORT int rsdkair_engine_main(const RsdkAirEngineArgs *args)
             if (found == std::end(kRegionKeys))
                 return bad_args(value);
             g_region = static_cast<int>(found - std::begin(kRegionKeys));
+        } else if (a == "--window") {
+            if (!parse_place(value))
+                return bad_args(value);
         } else if (a == "--frames") {
             char *end = nullptr;
             frames = std::strtoull(value, &end, 10);

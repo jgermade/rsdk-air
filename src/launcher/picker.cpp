@@ -1267,6 +1267,25 @@ void Picker::prefer(std::string_view game_id)
     }
 }
 
+std::string Picker::window_placement() const
+{
+    int x = 0, y = 0, w = 0, h = 0;
+    SDL_GetWindowPosition(impl_->window, &x, &y);
+    SDL_GetWindowSize(impl_->window, &w, &h);
+    const Uint32 flags = SDL_GetWindowFlags(impl_->window);
+    std::string placement =
+        std::to_string(x) + "," + std::to_string(y) + "," + std::to_string(w) + "," + std::to_string(h);
+    // Fullscreen by the desktop's own means does not set SDL's flag: then it covers the display.
+    SDL_Rect screen{};
+    const bool covers = SDL_GetDisplayBounds(SDL_GetWindowDisplayIndex(impl_->window), &screen) == 0 &&
+                        x == screen.x && y == screen.y && w == screen.w && h == screen.h;
+    if ((flags & SDL_WINDOW_FULLSCREEN) || covers)
+        placement += ",full";
+    else if (flags & SDL_WINDOW_MAXIMIZED)
+        placement += ",max";
+    return placement;
+}
+
 void Picker::suspend()
 {
 #if !defined(__ANDROID__)

@@ -548,8 +548,13 @@ int run_picker(const fs::path &root)
         const GameSpec &game = *games[static_cast<std::size_t>(choice)].spec;
         if (!game.version.empty())  // not being able to write it only forgets the choice
             ini_set_file(settings, "Versions", game.version_of.empty() ? game.id : game.version_of, game.id);
+        std::vector<std::string> args;
+#if !defined(__ANDROID__)
+        if (game.module.starts_with("nativemd"))
+            args = {"--window", picker.window_placement()};
+#endif
         picker.suspend();
-        const bool started = start_game_process(game, root, {}, error);
+        const bool started = start_game_process(game, root, args, error);
         picker.resume();
         if (!started) {
             if (error.empty())

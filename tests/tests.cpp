@@ -659,7 +659,9 @@ void test_nativemd_modules()
         run.save_dir = root / "saves" / m.id;
         run.extra_args = {"--region", "mars"};
         CHECK(run_engine(run, error) == RSDKAIR_EXIT_BAD_ARGS);
-        run.extra_args = {"--region", "eu"};
+        run.extra_args = {"--window", "10,20,1280"};
+        CHECK(run_engine(run, error) == RSDKAIR_EXIT_BAD_ARGS);
+        run.extra_args = {"--region", "eu", "--window", "-10,20,1280,720,max"};
         CHECK(run_engine(run, error) == RSDKAIR_EXIT_ENGINE_FAILED);
     }
 }

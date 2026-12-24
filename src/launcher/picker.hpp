@@ -54,6 +54,10 @@ public:
     void busy(const std::string &title, const std::function<std::string()> &status,
               const std::function<float()> &progress, const std::function<bool()> &done);
 
+    // Where the window is, for a game to open its own just there: "x,y,width,height", and
+    // ",max" or ",full" when it is maximized or fullscreen.
+    std::string window_placement() const;
+
     // Hides the window while a game runs, and brings it back afterwards.
     void suspend();
     void resume();
