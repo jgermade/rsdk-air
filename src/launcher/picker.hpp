@@ -20,6 +20,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace rsdkair {
@@ -44,10 +45,18 @@ public:
     // (returns kQuit). The focus is kept between calls.
     int choose(const std::vector<GameStatus> &games);
 
+    // Makes a game the version its cover starts with (the last one played), as long as it can
+    // be played and the player does not choose another. Unknown ids are ignored.
+    void prefer(std::string_view game_id);
+
     // Shows a progress dialog over the picker until done() is true. status() gives the
     // line of text, progress() a fraction (negative: unknown). Polled every frame.
     void busy(const std::string &title, const std::function<std::string()> &status,
               const std::function<float()> &progress, const std::function<bool()> &done);
+
+    // Where the window is, for a game to open its own just there: "x,y,width,height", and
+    // ",max" or ",full" when it is maximized or fullscreen.
+    std::string window_placement() const;
 
     // Hides the window while a game runs, and brings it back afterwards.
     void suspend();
