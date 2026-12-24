@@ -41,6 +41,15 @@
 
 namespace fs = std::filesystem;
 
+#ifdef _WIN32
+// The fopen of nativemd-hedge's C (windows_compat.h): paths are UTF-8.
+extern "C" FILE *rsdkair_nmd_fopen(const char *path, const char *mode)
+{
+    const std::wstring wide_mode(mode, mode + std::strlen(mode));
+    return _wfopen(rsdkair::path_from_utf8(path).c_str(), wide_mode.c_str());
+}
+#endif
+
 namespace {
 
 const RsdkairNmdGame &g_game = rsdkair_nmd_game;

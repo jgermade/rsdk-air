@@ -30,6 +30,12 @@ function(rsdkair_nativemd_module game)
     target_include_directories(nativemd_${game}_c PUBLIC "${HEDGE}/${game}/src" "${HEDGE}/common")
     target_link_libraries(nativemd_${game}_c PUBLIC nativemd)
     target_compile_options(nativemd_${game}_c PRIVATE -w)  # not ours to fix here
+    if(MSVC)
+        target_compile_options(nativemd_${game}_c PRIVATE /utf-8 "/FI${CMAKE_CURRENT_SOURCE_DIR}/windows_compat.h")
+        target_compile_definitions(nativemd_${game}_c PRIVATE _CRT_SECURE_NO_WARNINGS)
+    elseif(WIN32)
+        target_compile_options(nativemd_${game}_c PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/windows_compat.h")
+    endif()
 
     set(module nativemd_${game})
     rsdkair_engine_module(${module} nativemd_module.cpp game_${game}.c)
