@@ -18,6 +18,7 @@ enum ExitCode : int {
     kExitModuleMissing = 4,     // the engine module cannot be loaded
     kExitModuleInvalid = 5,     // missing exports, ABI mismatch, or game not in module
     kExitSaveDirFailed = 6,     // cannot create the save directory
+    kExitInstallFailed = 7,     // --install: no connection, a wrong download, or no room
 };
 
 struct EngineRun {

@@ -220,6 +220,15 @@ bool s3air_install(const fs::path &root, S3airInstallState &state, std::string &
     return true;
 }
 
+std::uint64_t s3air_downloaded(const S3airInstallState &state)
+{
+    if (state.stage != S3airInstallState::Downloading)
+        return 0;
+    std::error_code ec;
+    const std::uint64_t size = fs::file_size(state.download, ec);
+    return ec ? 0 : size;
+}
+
 bool s3air_prepare_launch(const fs::path &root, std::string &error)
 {
     const S3airPackage *package = s3air_package();

@@ -135,6 +135,13 @@ void test_cli()
     CHECK(parse_args({"--version"}).mode == Options::Mode::Version);
     CHECK(parse_args({"-h"}).mode == Options::Mode::Help);
     CHECK(!parse_args({"--game"}).error.empty());
+    for (const auto &[flag, mode] :
+         {std::pair{"--package", Options::Mode::Package}, std::pair{"--install", Options::Mode::Install}}) {
+        o = parse_args({flag, "s3air"});
+        CHECK(o.error.empty() && o.mode == mode && o.game == "s3air");
+        CHECK(!parse_args({flag}).error.empty());
+        CHECK(!parse_args({flag, "s3air", "--game", "s3air"}).error.empty());
+    }
     CHECK(!parse_args({"--data-root"}).error.empty());
     CHECK(!parse_args({"--bogus"}).error.empty());
     CHECK(!parse_args({"--list", "--game", "sonic1"}).error.empty());

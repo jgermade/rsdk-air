@@ -54,6 +54,9 @@ struct S3airInstallState {
 // is left behind).
 bool s3air_install(const std::filesystem::path &root, S3airInstallState &state, std::string &error);
 
+// Bytes downloaded so far. 0 in any other stage.
+std::uint64_t s3air_downloaded(const S3airInstallState &state);
+
 // Before each launch: points the installed game at the player's ROM, and links
 // audioremaster.bin into its data folder when the player has one.
 bool s3air_prepare_launch(const std::filesystem::path &root, std::string &error);
