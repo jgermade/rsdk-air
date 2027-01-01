@@ -26,6 +26,7 @@
 #include <SDL.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <fstream>
 #include <thread>
@@ -142,6 +143,79 @@ int list_games(const fs::path &root)
     }
     return kExitOk;
 }
+
+#if !defined(__ANDROID__)
+// The package of a game that is played by its own official build, or nullptr with an error shown.
+const S3airPackage *find_package(const std::string &id)
+{
+    const GameSpec *game = find_game(id);
+    if (!game || game->module != "sonic3air") {
+        std::fprintf(stderr, "%s has no package to install\n", id.c_str());
+        return nullptr;
+    }
+    const S3airPackage *package = s3air_package();
+    if (!package)
+        std::fprintf(stderr, "there is no official Sonic 3 A.I.R. build for this system\n");
+    return package;
+}
+
+// For other programs that show rsdk-air's games: one "name value" line for each thing.
+int print_package(const Options &options, const fs::path &root)
+{
+    const S3airPackage *package = find_package(options.game);
+    if (!package)
+        return kExitGameUnavailable;
+    std::error_code ec;
+    const fs::path base = fs::absolute(root, ec);
+    std::printf("version %s\nsize %llu\nurl %s\nfolder %s\nprogram %s\n", std::string(package->version).c_str(),
+                static_cast<unsigned long long>(package->size), std::string(package->url).c_str(),
+                path_to_utf8(s3air_install_dir(base).parent_path()).c_str(),
+                path_to_utf8(s3air_executable(base)).c_str());
+    return kExitOk;
+}
+
+// The same as the picker's install_game(), without a window: each line of the output is a
+// stage, and the download's has its bytes ("downloading 1234 19877172").
+int install_package(const Options &options, const fs::path &root)
+{
+    const S3airPackage *package = find_package(options.game);
+    if (!package)
+        return kExitGameUnavailable;
+    S3airInstallState state;
+    std::string error;
+    std::atomic<bool> finished{false};
+    bool ok = false;
+    std::thread worker([&] {
+        ok = s3air_install(root, state, error);
+        finished = true;
+    });
+    std::string last;
+    while (!finished) {
+        std::string line;
+        switch (state.stage.load()) {
+        case S3airInstallState::Downloading:
+            line = "downloading " + std::to_string(s3air_downloaded(state)) + " " + std::to_string(package->size);
+            break;
+        case S3airInstallState::Verifying: line = "verifying"; break;
+        case S3airInstallState::Extracting: line = "unpacking"; break;
+        default: break;
+        }
+        if (!line.empty() && line != last) {
+            std::printf("%s\n", line.c_str());
+            std::fflush(stdout);
+            last = line;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    worker.join();
+    if (!ok) {
+        std::fprintf(stderr, "%s\n", error.c_str());
+        return kExitInstallFailed;
+    }
+    std::printf("done\n");
+    return kExitOk;
+}
+#endif
 
 int run_game(const Options &options, const fs::path &root)
 {
@@ -376,18 +450,13 @@ void install_game(Picker &picker, const GameSpec &game, const fs::path &root)
         std::snprintf(text, sizeof(text), "%.1f", static_cast<double>(bytes) / 1e6);
         return std::string(text);
     };
-    auto downloaded = [&]() -> std::uint64_t {
-        std::error_code ec;
-        const std::uint64_t size = state.stage == S3airInstallState::Downloading ? fs::file_size(state.download, ec) : 0;
-        return ec ? 0 : size;
-    };
     picker.busy(
         "Installing " + std::string(game.title),
         [&]() -> std::string {
             switch (state.stage.load()) {
             case S3airInstallState::Downloading:
                 return "Downloading the official version " + std::string(package.version) + " from GitHub: " +
-                       megabytes(downloaded()) + " of " + megabytes(package.size) + " MB";
+                       megabytes(s3air_downloaded(state)) + " of " + megabytes(package.size) + " MB";
             case S3airInstallState::Verifying: return "Checking the download (SHA-256)";
             case S3airInstallState::Extracting: return "Unpacking";
             case S3airInstallState::Finishing:
@@ -397,7 +466,7 @@ void install_game(Picker &picker, const GameSpec &game, const fs::path &root)
         },
         [&]() -> float {
             if (state.stage == S3airInstallState::Downloading)
-                return static_cast<float>(downloaded()) / static_cast<float>(package.size);
+                return static_cast<float>(s3air_downloaded(state)) / static_cast<float>(package.size);
             return -1.0f;
         },
         [&] { return finished.load(); });
@@ -607,6 +676,10 @@ int main(int argc, char **argv)
     switch (options.mode) {
     case Options::Mode::List: return list_games(root);
     case Options::Mode::Game: return run_game(options, root);
+#if !defined(__ANDROID__)
+    case Options::Mode::Package: return print_package(options, root);
+    case Options::Mode::Install: return install_package(options, root);
+#endif
     default: return run_picker(root);
     }
 }

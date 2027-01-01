@@ -47,6 +47,11 @@ The names have no spaces; upper or lower case does not matter, and a ROM may als
 not there (or not valid) is looked for in its own folder, `games/<id>/`, under its original
 name (`games/sonic1/Data.rsdk`, `games/sonic1md/sonic1.bin`...).
 
+Sonic 3 A.I.R. is played with its official build, which is not in rsdk-air: the picker
+downloads it the first time. Without the picker, `--install s3air` does the same and prints
+its progress (`downloading <bytes> <total>`, `verifying`, `unpacking`, `done`), and
+`--package s3air` prints its version, size and folders.
+
 Android (JDK 17, Android SDK with NDK 27.2.12479018 and CMake 3.22.1):
 
 ```bash

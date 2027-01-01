@@ -20,12 +20,15 @@ Options parse_args(const std::vector<std::string> &args)
         if (arg == "--") {
             options.extra_args.assign(args.begin() + static_cast<std::ptrdiff_t>(i) + 1, args.end());
             break;
-        } else if (arg == "--game") {
+        } else if (arg == "--game" || arg == "--package" || arg == "--install") {
             if (i + 1 >= args.size() || args[i + 1].empty()) {
-                options.error = "--game needs a game id";
+                options.error = arg + " needs a game id";
                 break;
             }
-            set_mode(Options::Mode::Game, arg);
+            set_mode(arg == "--game"      ? Options::Mode::Game
+                     : arg == "--package" ? Options::Mode::Package
+                                          : Options::Mode::Install,
+                     arg);
             options.game = args[++i];
         } else if (arg == "--data-root") {
             if (i + 1 >= args.size() || args[i + 1].empty()) {
@@ -65,6 +68,8 @@ std::string usage()
            "  rsdk-air                          show the game picker\n"
            "  rsdk-air --game <id> [-- args...] run one game\n"
            "  rsdk-air --list                   list games and whether their data was found\n"
+           "  rsdk-air --package <id>           print the official build that plays a game (s3air)\n"
+           "  rsdk-air --install <id>           download and install it, printing the progress\n"
            "  rsdk-air --version\n"
            "\n"
            "Options:\n"
