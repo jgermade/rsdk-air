@@ -478,7 +478,13 @@ public:
         io.BackendFlags &= ~(ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures);
     }
 
-    void render(ImDrawData *dd) override { ImGui_ImplSDLRenderer2_RenderDrawData(dd, renderer_); }
+    void render(ImDrawData *dd) override
+    {
+        // Dear ImGui's backend leaves this to us: on a Retina screen a window unit is two pixels.
+        SDL_RenderSetScale(renderer_, dd->FramebufferScale.x, dd->FramebufferScale.y);
+        ImGui_ImplSDLRenderer2_RenderDrawData(dd, renderer_);
+        SDL_RenderSetScale(renderer_, 1.0f, 1.0f);
+    }
     void present() override { SDL_RenderPresent(renderer_); }
 
     void end() override
@@ -1021,7 +1027,7 @@ struct GameMenu::Impl {
         io.DisplaySize = window;
         io.DisplayFramebufferScale = ImVec2(window.x > 0 ? fb.x / window.x : 1.0f, window.y > 0 ? fb.y / window.y : 1.0f);
         io.DeltaTime = 1.0f / 60.0f;
-        ImGui::NewFrame();
+        new_frame();
         draw_controls(ImGui::GetBackgroundDrawList());
         ImGui::Render();
         renderer->render(ImGui::GetDrawData());
@@ -1127,6 +1133,15 @@ struct GameMenu::Impl {
             break;
         default: break;
         }
+    }
+
+    // Dear ImGui tells the screen's density to the current font only, and the menu draws with others.
+    static void new_frame()
+    {
+        ImGui::NewFrame();
+        const ImGuiIO &io = ImGui::GetIO();
+        for (ImFont *font : io.Fonts->Fonts)
+            font->CurrentRasterizerDensity = io.DisplayFramebufferScale.y;
     }
 
     // ---- resources ----
@@ -1318,7 +1333,7 @@ struct GameMenu::Impl {
             io.DisplaySize = window;
             io.DisplayFramebufferScale = ImVec2(window.x > 0 ? fb.x / window.x : 1.0f, window.y > 0 ? fb.y / window.y : 1.0f);
             io.DeltaTime = std::max(dt, 1.0f / 1000.0f);
-            ImGui::NewFrame();
+            new_frame();
             pointer_hand = false;
             draw(ImGui::GetBackgroundDrawList(), dt);
             set_hand_cursor(pointer_hand);
